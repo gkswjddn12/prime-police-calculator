@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>프라임 경찰청 법률 처벌표 & 계산기</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom scrollbar for dual-monitor RP ergonomics */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    /* Crisp custom checkbox styling */
+    .rp-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 1.15rem;
+      height: 1.15rem;
+      border: 1.5px solid #64748b;
+      border-radius: 0.375rem;
+      background-color: #0f172a;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.12s ease;
+      flex-shrink: 0;
+    }
+    .rp-checkbox:checked {
+      background-color: #38bdf8;
+      border-color: #38bdf8;
+    }
+    .rp-checkbox:checked::after {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 1.5px;
+      width: 6px;
+      height: 11px;
+      border: solid #0f172a;
+      border-width: 0 2.2px 2.2px 0;
+      transform: rotate(45deg);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Toast / Message Box (replaces alert) -->
+  <div
+    id="toastBox"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 max-w-sm rounded-xl border border-slate-700 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl backdrop-blur"
+    role="status"
+    aria-live="polite"
+  >
+    <div class="flex items-center gap-2.5">
+      <span id="toastDot" class="h-2.5 w-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+      <span id="toastText">복사되었습니다.</span>
+    </div>
+  </div>
+
+  <!-- Sticky Top Header & Summary Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-3 sm:px-6 py-3 sm:py-4 space-y-3">
+      <!-- Title Row & Notice Pills -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 font-bold text-lg shrink-0">
+            🚓
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-xl font-bold tracking-tight text-white truncate">
+              프라임 경찰청 법률 처벌표 &amp; 계산기
+            </h1>
+            <p class="text-xs text-slate-400 truncate">
+              FiveM Prime Server · 실시간 체크 합산 및 디스코드 로그 복사
+            </p>
+          </div>
+        </div>
+
+        <!-- Notice Pills -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+            <span>💎</span> 보석금: 1분당 10,000원
+          </span>
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-300">
+            소형 RP 최소 5분
+          </span>
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 px-3 py-1 text-xs font-medium text-purple-300">
+            대형 RP 최소 10분
+          </span>
+        </div>
+      </div>
+
+      <!-- Summary Metric Cards & Actions -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3">
+        <!-- Selected Count -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5">
+          <div class="text-[11px] font-medium text-slate-400">선택 죄목 수</div>
+          <div id="statCount" class="mt-0.5 text-lg sm:text-2xl font-bold text-white tabular-nums">0건</div>
+        </div>
+
+        <!-- Total Fine -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5">
+          <div class="text-[11px] font-medium text-slate-400">합산 벌금</div>
+          <div id="statFine" class="mt-0.5 text-lg sm:text-2xl font-bold text-sky-300 tabular-nums">0원</div>
+        </div>
+
+        <!-- Total Jail Time -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5">
+          <div class="text-[11px] font-medium text-slate-400">합산 구금</div>
+          <div id="statJail" class="mt-0.5 text-lg sm:text-2xl font-bold text-rose-300 tabular-nums">0분</div>
+        </div>
+
+        <!-- Estimated Bail (Reference Calc) -->
+        <div class="rounded-xl border border-amber-500/25 bg-amber-950/20 px-3.5 py-2.5">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-medium text-amber-300/90">예상 보석금</span>
+            <span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">참고 계산</span>
+          </div>
+          <div id="statBail" class="mt-0.5 text-lg sm:text-2xl font-bold text-amber-300 tabular-nums">0원</div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="col-span-2 lg:col-span-1 flex items-stretch gap-2">
+          <button
+            id="copyBtn"
+            type="button"
+            class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] px-3 py-2.5 text-xs sm:text-sm font-semibold text-slate-950 transition cursor-pointer shadow-lg shadow-sky-500/15"
+          >
+            <span>📋</span>
+            <span>선택 내역 복사</span>
+          </button>
+          <button
+            id="resetBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-200 transition cursor-pointer"
+            title="선택 초기화"
+          >
+            <span>↺</span>
+            <span class="lg:hidden">초기화</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-7xl px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+    <!-- Filter Tabs & Search Bar -->
+    <section class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <!-- Category Tabs -->
+      <div id="categoryTabs" class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="법률 구분 필터">
+        <button
+          type="button"
+          data-category="ALL"
+          class="tab-btn rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer bg-sky-500 text-slate-950"
+          role="tab"
+          aria-selected="true"
+        >
+          전체 <span class="ml-1 opacity-80" data-count="ALL">47</span>
+        </button>
+        <button
+          type="button"
+          data-category="TRAFFIC_AIR"
+          class="tab-btn rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
+          role="tab"
+          aria-selected="false"
+        >
+          도로교통법·항공법 <span class="ml-1 text-slate-400" data-count="TRAFFIC_AIR">16</span>
+        </button>
+        <button
+          type="button"
+          data-category="CRIMINAL"
+          class="tab-btn rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
+          role="tab"
+          aria-selected="false"
+        >
+          형법 <span class="ml-1 text-slate-400" data-count="CRIMINAL">24</span>
+        </button>
+        <button
+          type="button"
+          data-category="STORY_RP"
+          class="tab-btn rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
+          role="tab"
+          aria-selected="false"
+        >
+          스토리RP <span class="ml-1 text-slate-400" data-count="STORY_RP">7</span>
+        </button>
+      </div>
+
+      <!-- Search Input & Visible Count -->
+      <div class="flex items-center gap-2.5 w-full md:w-auto">
+        <div class="relative flex-1 md:w-72">
+          <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="죄목명 또는 조항 검색..."
+            class="w-full rounded-xl border border-slate-800 bg-slate-900 pl-9 pr-9 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 transition"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 text-xs px-1.5 py-0.5 rounded cursor-pointer"
+            aria-label="검색어 지우기"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="visibleCount" class="text-xs text-slate-400 whitespace-nowrap tabular-nums">
+          47개 표시
+        </div>
+      </div>
+    </section>
+
+    <!-- Selected Items Quick Strip (only shown when >= 1 item selected) -->
+    <section id="selectedStrip" class="hidden rounded-xl border border-sky-500/25 bg-sky-950/20 px-3.5 py-2.5">
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span class="text-xs font-semibold text-sky-300">선택된 죄목 바로가기 (클릭 시 해제)</span>
+        <button id="inlineResetBtn" type="button" class="text-xs text-slate-400 hover:text-white underline cursor-pointer">
+          모두 해제
+        </button>
+      </div>
+      <div id="selectedChips" class="flex flex-wrap gap-1.5"></div>
+    </section>
+
+    <!-- Reference Table Container -->
+    <section class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 shadow-xl">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[640px]">
+          <thead>
+            <tr class="border-b border-slate-800 bg-slate-900 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <th class="py-3 pl-4 pr-2 w-14 text-center">
+                <input
+                  id="selectAllVisible"
+                  type="checkbox"
+                  class="rp-checkbox align-middle"
+                  title="현재 목록 전체 선택/해제"
+                  aria-label="현재 목록 전체 선택/해제"
+                />
+              </th>
+              <th class="py-3 px-3 w-36">법률 구분</th>
+              <th class="py-3 px-3 w-56">조항</th>
+              <th class="py-3 px-3">죄목명</th>
+              <th class="py-3 px-3 w-36 text-right">벌금</th>
+              <th class="py-3 pl-3 pr-4 w-28 text-right">구금</th>
+            </tr>
+          </thead>
+          <tbody id="penaltyTableBody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+        </table>
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="emptyState" class="hidden py-14 text-center px-4">
+        <div class="text-3xl mb-2">⚖️</div>
+        <p class="text-sm font-medium text-slate-300">검색 조건에 맞는 죄목이 없습니다.</p>
+        <p class="text-xs text-slate-500 mt-1">다른 키워드로 검색하거나 전체 탭을 선택해 보세요.</p>
+      </div>
+    </section>
+
+    <!-- Footer Note -->
+    <footer class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500 px-1 pb-6">
+      <span>※ 행이나 체크박스를 클릭해 다중 선택할 수 있습니다. 보석금(1분당 10,000원)은 상단 참고 계산으로만 제공됩니다.</span>
+      <span>총 47개 항목 (도로교통법 15 · 항공법 1 · 형법 24 · 스토리RP 7)</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Exact 47 items from FiveM Prime Server Police Department reference
+      const PENALTY_DATA = [
+        // 1. 도로교통법 (15 items)
+        { id: 't-2',  group: 'TRAFFIC_AIR', law: '도로교통법', article: '제2조 (중앙선 침범)', name: '중앙선 침범', fine: 300000, jail: 0 },
+        { id: 't-3',  group: 'TRAFFIC_AIR', law: '도로교통법', article: '제3조 (역주행)', name: '역주행', fine: 300000, jail: 0 },
+        { id: 't-4',  group: 'TRAFFIC_AIR', law: '도로교통법', article: '제4조 (일반도로 과속)', name: '일반도로 과속', fine: 200000, jail: 0 },
+        { id: 't-5',  group: 'TRAFFIC_AIR', law: '도로교통법', article: '제5조 (고속도로 과속)', name: '고속도로 과속', fine: 200000, jail: 0 },
+        { id: 't-6',  group: 'TRAFFIC_AIR', law: '도로교통법', article: '제6조 (신호 위반)', name: '신호 위반', fine: 200000, jail: 0 },
+        { id: 't-7',  group: 'TRAFFIC_AIR', law: '도로교통법', article: '제7조 (불법 유턴)', name: '불법 유턴', fine: 200000, jail: 0 },
+        { id: 't-10', group: 'TRAFFIC_AIR', law: '도로교통법', article: '제10조 (차량 소음공해)', name: '차량 소음공해', fine: 300000, jail: 0 },
+        { id: 't-11', group: 'TRAFFIC_AIR', law: '도로교통법', article: '제11조 (인도 주행)', name: '인도 주행', fine: 300000, jail: 0 },
+        { id: 't-12', group: 'TRAFFIC_AIR', law: '도로교통법', article: '제12조 (스턴트)', name: '스턴트', fine: 300000, jail: 0 },
+        { id: 't-14', group: 'TRAFFIC_AIR', law: '도로교통법', article: '제14조 (난폭운전)', name: '난폭운전', fine: 600000, jail: 15 },
+        { id: 't-15', group: 'TRAFFIC_AIR', law: '도로교통법', article: '제15조 (공공기물 파손)', name: '공공기물 파손', fine: 300000, jail: 0 },
+        { id: 't-17', group: 'TRAFFIC_AIR', law: '도로교통법', article: '제17조 (수리비 미지급)', name: '수리비 미지급', fine: 600000, jail: 0 },
+        { id: 't-18', group: 'TRAFFIC_AIR', law: '도로교통법', article: '제18조 (폭주의 성립 및 처리)', name: '폭주', fine: 900000, jail: 10 },
+        { id: 't-19', group: 'TRAFFIC_AIR', law: '도로교통법', article: '제19조 (뺑소니)', name: '뺑소니', fine: 900000, jail: 20 },
+        { id: 't-20', group: 'TRAFFIC_AIR', law: '도로교통법', article: '제20조 (보복운전의 금지)', name: '보복운전', fine: 600000, jail: 0 },
+
+        // 2. 항공법 (1 item)
+        { id: 'a-3',  group: 'TRAFFIC_AIR', law: '항공법', article: '제3조 (항공 면허와 이륙 허가)', name: '항공기 미허가 운행', fine: 1200000, jail: 60 },
+
+        // 3. 형법 (24 items)
+        { id: 'c-9',    group: 'CRIMINAL', law: '형법', article: '제9조 (공범 및 교사범)', name: '공범, 교사범', fine: 250000, jail: 5 },
+        { id: 'c-10-1', group: 'CRIMINAL', law: '형법', article: '제10조 (폭행죄)', name: '시민 폭행', fine: 250000, jail: 0 },
+        { id: 'c-10-2', group: 'CRIMINAL', law: '형법', article: '제10조 (폭행죄)', name: '공무원 폭행', fine: 250000, jail: 15 },
+        { id: 'c-11-1', group: 'CRIMINAL', law: '형법', article: '제11조 (살인죄)', name: '시민 살해', fine: 1500000, jail: 30 },
+        { id: 'c-11-2', group: 'CRIMINAL', law: '형법', article: '제11조 (살인죄)', name: '공무원 살해', fine: 1500000, jail: 50 },
+        { id: 'c-12',   group: 'CRIMINAL', law: '형법', article: '제12조 (납치죄)', name: '납치죄', fine: 1000000, jail: 10 },
+        { id: 'c-13-1', group: 'CRIMINAL', law: '형법', article: '제13조 (공사유지 및 사유지 침범)', name: '공사유지 침범', fine: 500000, jail: 40 },
+        { id: 'c-13-2', group: 'CRIMINAL', law: '형법', article: '제13조 (공사유지 및 사유지 침범)', name: '사유지 침범', fine: 250000, jail: 20 },
+        { id: 'c-14',   group: 'CRIMINAL', law: '형법', article: '제14조 (차량절도죄)', name: '시민 차량·헬기 절도', fine: 750000, jail: 20 },
+        { id: 'c-16',   group: 'CRIMINAL', law: '형법', article: '제16조 (사기죄)', name: '사기', fine: 750000, jail: 60 },
+        { id: 'c-17',   group: 'CRIMINAL', law: '형법', article: '제17조 (재물손괴죄)', name: '시민 차량 파손', fine: 250000, jail: 0 },
+        { id: 'c-18',   group: 'CRIMINAL', law: '형법', article: '제18조 (명예훼손죄)', name: '명예훼손', fine: 250000, jail: 30 },
+        { id: 'c-19',   group: 'CRIMINAL', law: '형법', article: '제19조 (공연음란죄)', name: '공연음란죄', fine: 250000, jail: 30 },
+        { id: 'c-20-1', group: 'CRIMINAL', law: '형법', article: '제20조 (불법 물품 / 무기 소지 및 사용)', name: '불법 물품 소지', fine: 250000, jail: 15 },
+        { id: 'c-20-2', group: 'CRIMINAL', law: '형법', article: '제20조 (불법 물품 / 무기 소지 및 사용)', name: '불법 무기 소지', fine: 500000, jail: 15 },
+        { id: 'c-20-3', group: 'CRIMINAL', law: '형법', article: '제20조 (불법 물품 / 무기 소지 및 사용)', name: '불법 무기 사용', fine: 750000, jail: 30 },
+        { id: 'c-21',   group: 'CRIMINAL', law: '형법', article: '제21조 (공무집행방해죄)', name: '공무집행방해', fine: 500000, jail: 30 },
+        { id: 'c-22',   group: 'CRIMINAL', law: '형법', article: '제22조 (적법한 명령 불이행)', name: '지시 불이행', fine: 250000, jail: 10 },
+        { id: 'c-23',   group: 'CRIMINAL', law: '형법', article: '제23조 (공무원 대상 장난 전화)', name: '공무원에게 장난 전화 3회 이상', fine: 250000, jail: 30 },
+        { id: 'c-24',   group: 'CRIMINAL', law: '형법', article: '제24조 (공무원 사칭죄)', name: '공무원 사칭', fine: 500000, jail: 20 },
+        { id: 'c-25-1', group: 'CRIMINAL', law: '형법', article: '제25조 (공무용 차량 절도죄)', name: '공무원 차량·헬기 절도', fine: 1000000, jail: 30 },
+        { id: 'c-25-2', group: 'CRIMINAL', law: '형법', article: '제25조 (공무용 차량 절도죄)', name: '공무원 차량·헬기 절도 후 체포', fine: 1000000, jail: 60 },
+        { id: 'c-26',   group: 'CRIMINAL', law: '형법', article: '제26조 (공용물 손괴죄)', name: '공무원 차량 파손', fine: 250000, jail: 0 },
+        { id: 'c-27',   group: 'CRIMINAL', law: '형법', article: '제27조 (도주죄)', name: '도주', fine: 500000, jail: 30 },
+
+        // 4. 스토리RP (7 items, 형법 제15조 강도죄 / RP 벌금)
+        { id: 's-15-1', group: 'STORY_RP', law: '스토리RP', article: '제15조 (강도죄 / RP 벌금)', name: '남부 은행 강도', fine: 2000000, jail: 30 },
+        { id: 's-15-2', group: 'STORY_RP', law: '스토리RP', article: '제15조 (강도죄 / RP 벌금)', name: '북부 은행 강도', fine: 2000000, jail: 30 },
+        { id: 's-15-3', group: 'STORY_RP', law: '스토리RP', article: '제15조 (강도죄 / RP 벌금)', name: '보석상 강도', fine: 1250000, jail: 30 },
+        { id: 's-15-4', group: 'STORY_RP', law: '스토리RP', article: '제15조 (강도죄 / RP 벌금)', name: '닭공장 강도', fine: 1250000, jail: 30 },
+        { id: 's-15-5', group: 'STORY_RP', law: '스토리RP', article: '제15조 (강도죄 / RP 벌금)', name: '편의점 강도', fine: 400000, jail: 10 },
+        { id: 's-15-6', group: 'STORY_RP', law: '스토리RP', article: '제15조 (강도죄 / RP 벌금)', name: 'ATM 강도', fine: 300000, jail: 10 },
+        { id: 's-15-7', group: 'STORY_RP', law: '스토리RP', article: '제15조 (강도죄 / RP 벌금)', name: '빈집 강도', fine: 250000, jail: 10 },
+      ];
+
+      const BAIL_RATE_PER_MINUTE = 10000;
+
+      // Application state
+      const state = {
+        activeCategory: 'ALL',
+        searchQuery: '',
+        selectedIds: new Set(),
+      };
+
+      // DOM references
+      const els = {
+        tableBody: document.getElementById('penaltyTableBody'),
+        emptyState: document.getElementById('emptyState'),
+        visibleCount: document.getElementById('visibleCount'),
+        searchInput: document.getElementById('searchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        selectAllVisible: document.getElementById('selectAllVisible'),
+        statCount: document.getElementById('statCount'),
+        statFine: document.getElementById('statFine'),
+        statJail: document.getElementById('statJail'),
+        statBail: document.getElementById('statBail'),
+        copyBtn: document.getElementById('copyBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        inlineResetBtn: document.getElementById('inlineResetBtn'),
+        selectedStrip: document.getElementById('selectedStrip'),
+        selectedChips: document.getElementById('selectedChips'),
+        toastBox: document.getElementById('toastBox'),
+        toastDot: document.getElementById('toastDot'),
+        toastText: document.getElementById('toastText'),
+      };
+
+      let toastTimer = null;
+
+      function formatKRW(num) {
+        return Number(num || 0).toLocaleString('ko-KR') + '원';
+      }
+
+      function getBadgeClass(law) {
+        switch (law) {
+          case '도로교통법':
+            return 'border-sky-500/30 bg-sky-500/10 text-sky-300';
+          case '항공법':
+            return 'border-amber-500/30 bg-amber-500/10 text-amber-300';
+          case '형법':
+            return 'border-rose-500/30 bg-rose-500/10 text-rose-300';
+          case '스토리RP':
+            return 'border-purple-500/30 bg-purple-500/10 text-purple-300';
+          default:
+            return 'border-slate-700 bg-slate-800 text-slate-300';
+        }
+      }
+
+      function showToast(message, isError = false) {
+        els.toastText.textContent = message;
+        els.toastDot.className = `h-2.5 w-2.5 rounded-full shrink-0 ${isError ? 'bg-rose-400' : 'bg-emerald-400'}`;
+        els.toastBox.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+        els.toastBox.classList.add('opacity-100', 'translate-y-0');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastBox.classList.remove('opacity-100', 'translate-y-0');
+          els.toastBox.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+        }, 2400);
+      }
+
+      function getFilteredItems() {
+        const q = state.searchQuery.trim().toLowerCase();
+        return PENALTY_DATA.filter((item) => {
+          const matchesCategory = state.activeCategory === 'ALL' || item.group === state.activeCategory;
+          if (!matchesCategory) return false;
+          if (!q) return true;
+          return (
+            item.name.toLowerCase().includes(q) ||
+            item.article.toLowerCase().includes(q) ||
+            item.law.toLowerCase().includes(q)
+          );
+        });
+      }
+
+      function toggleItem(id) {
+        if (state.selectedIds.has(id)) {
+          state.selectedIds.delete(id);
+        } else {
+          state.selectedIds.add(id);
+        }
+        renderSummary();
+        renderSelectedStrip();
+        syncRowStates(getFilteredItems());
+      }
+
+      function clearSelection() {
+        state.selectedIds.clear();
+        renderSummary();
+        renderSelectedStrip();
+        syncRowStates(getFilteredItems());
+      }
+
+      function syncRowStates(visibleItems) {
+        const rows = els.tableBody.querySelectorAll('tr[data-id]');
+        let checkedVisibleCount = 0;
+
+        rows.forEach((tr) => {
+          const id = tr.getAttribute('data-id');
+          const isChecked = state.selectedIds.has(id);
+          const checkbox = tr.querySelector('input[type="checkbox"]');
+          if (checkbox) checkbox.checked = isChecked;
+
+          if (isChecked) {
+            checkedVisibleCount++;
+            tr.className = 'bg-sky-500/12 hover:bg-sky-500/18 transition-colors cursor-pointer';
+          } else {
+            tr.className = 'hover:bg-slate-800/50 transition-colors cursor-pointer';
+          }
+        });
+
+        if (visibleItems.length === 0) {
+          els.selectAllVisible.checked = false;
+          els.selectAllVisible.indeterminate = false;
+        } else if (checkedVisibleCount === 0) {
+          els.selectAllVisible.checked = false;
+          els.selectAllVisible.indeterminate = false;
+        } else if (checkedVisibleCount === visibleItems.length) {
+          els.selectAllVisible.checked = true;
+          els.selectAllVisible.indeterminate = false;
+        } else {
+          els.selectAllVisible.checked = false;
+          els.selectAllVisible.indeterminate = true;
+        }
+      }
+
+      function renderSummary() {
+        let totalFine = 0;
+        let totalJail = 0;
+        let count = 0;
+
+        state.selectedIds.forEach((id) => {
+          const found = PENALTY_DATA.find((item) => item.id === id);
+          if (found) {
+            count++;
+            totalFine += found.fine;
+            totalJail += found.jail;
+          }
+        });
+
+        const estimatedBail = totalJail * BAIL_RATE_PER_MINUTE;
+
+        els.statCount.textContent = `${count}건`;
+        els.statFine.textContent = formatKRW(totalFine);
+        els.statJail.textContent = `${totalJail}분`;
+        els.statBail.textContent = formatKRW(estimatedBail);
+      }
+
+      function renderSelectedStrip() {
+        if (state.selectedIds.size === 0) {
+          els.selectedStrip.classList.add('hidden');
+          els.selectedChips.innerHTML = '';
+          return;
+        }
+
+        els.selectedStrip.classList.remove('hidden');
+        const fragment = document.createDocumentFragment();
+
+        state.selectedIds.forEach((id) => {
+          const item = PENALTY_DATA.find((d) => d.id === id);
+          if (!item) return;
+
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className =
+            'inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-200 hover:bg-rose-500/20 hover:border-rose-500/40 hover:text-rose-200 transition cursor-pointer';
+          chip.innerHTML = `<span>${escapeHtml(item.name)}</span><span class="opacity-70">✕</span>`;
+          chip.addEventListener('click', () => toggleItem(id));
+          fragment.appendChild(chip);
+        });
+
+        els.selectedChips.innerHTML = '';
+        els.selectedChips.appendChild(fragment);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderTable() {
+        const visibleItems = getFilteredItems();
+        els.visibleCount.textContent = `${visibleItems.length}개 표시`;
+
+        if (visibleItems.length === 0) {
+          els.tableBody.innerHTML = '';
+          els.emptyState.classList.remove('hidden');
+          els.selectAllVisible.checked = false;
+          els.selectAllVisible.indeterminate = false;
+          return;
+        }
+
+        els.emptyState.classList.add('hidden');
+        const fragment = document.createDocumentFragment();
+
+        visibleItems.forEach((item) => {
+          const isChecked = state.selectedIds.has(item.id);
+          const tr = document.createElement('tr');
+          tr.setAttribute('data-id', item.id);
+          tr.className = isChecked
+            ? 'bg-sky-500/12 hover:bg-sky-500/18 transition-colors cursor-pointer'
+            : 'hover:bg-slate-800/50 transition-colors cursor-pointer';
+
+          const jailText = item.jail > 0 ? `${item.jail}분` : '없음';
+          const jailClass = item.jail > 0 ? 'text-rose-300 font-semibold' : 'text-slate-500';
+
+          tr.innerHTML = `
+            <td class="py-3 pl-4 pr-2 text-center">
+              <input
+                type="checkbox"
+                class="rp-checkbox align-middle"
+                ${isChecked ? 'checked' : ''}
+                aria-label="${escapeHtml(item.name)} 선택"
+              />
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${getBadgeClass(item.law)}">
+                ${escapeHtml(item.law)}
+              </span>
+            </td>
+            <td class="py-3 px-3 text-slate-300 whitespace-nowrap">${escapeHtml(item.article)}</td>
+            <td class="py-3 px-3 font-medium text-white">${escapeHtml(item.name)}</td>
+            <td class="py-3 px-3 text-right font-semibold text-sky-300 tabular-nums whitespace-nowrap">${formatKRW(item.fine)}</td>
+            <td class="py-3 pl-3 pr-4 text-right tabular-nums whitespace-nowrap ${jailClass}">${jailText}</td>
+          `;
+
+          // Clicking anywhere on the row toggles selection, while keeping native checkbox behavior clean
+          tr.addEventListener('click', (e) => {
+            if (e.target && e.target.tagName === 'INPUT') {
+              toggleItem(item.id);
+            } else {
+              toggleItem(item.id);
+            }
+          });
+
+          fragment.appendChild(tr);
+        });
+
+        els.tableBody.innerHTML = '';
+        els.tableBody.appendChild(fragment);
+        syncRowStates(visibleItems);
+      }
+
+      function buildDiscordSummary() {
+        const selectedItems = [];
+        let totalFine = 0;
+        let totalJail = 0;
+
+        PENALTY_DATA.forEach((item) => {
+          if (state.selectedIds.has(item.id)) {
+            selectedItems.push(item);
+            totalFine += item.fine;
+            totalJail += item.jail;
+          }
+        });
+
+        const estimatedBail = totalJail * BAIL_RATE_PER_MINUTE;
+        const lines = [
+          '**[프라임 경찰청] 적발 내역 요약**',
+          ...selectedItems.map(
+            (item) => `• ${item.name} (${item.law}) — 벌금 ${formatKRW(item.fine)} / 구금 ${item.jail > 0 ? item.jail + '분' : '없음'}`
+          ),
+          '────────────────────',
+          `선택 죄목: ${selectedItems.length}건`,
+          `합산 벌금: ${formatKRW(totalFine)}`,
+          `합산 구금: ${totalJail}분`,
+          `예상 보석금(참고, 1분당 10,000원): ${formatKRW(estimatedBail)}`,
+        ];
+        return lines.join('\n');
+      }
+
+      function copySummaryToClipboard() {
+        if (state.selectedIds.size === 0) {
+          showToast('먼저 처벌할 죄목을 1개 이상 선택해 주세요.', true);
+          return;
+        }
+
+        const text = buildDiscordSummary();
+
+        // Fallback-safe clipboard copy for iframe / restricted contexts
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(textarea);
+
+          if (ok) {
+            showToast('디스코드/RP 로그용 선택 내역이 복사되었습니다.');
+            return;
+          }
+        } catch (err) {
+          // Try modern API below
+        }
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(
+            () => showToast('디스코드/RP 로그용 선택 내역이 복사되었습니다.'),
+            () => showToast('복사에 실패했습니다. 브라우저 권한을 확인해 주세요.', true)
+          );
+        } else {
+          showToast('복사에 실패했습니다.', true);
+        }
+      }
+
+      // Event bindings
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeCategory = btn.getAttribute('data-category');
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-selected', String(active));
+            b.className = active
+              ? 'tab-btn rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer bg-sky-500 text-slate-950'
+              : 'tab-btn rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800';
+          });
+          renderTable();
+        });
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value || '';
+        els.clearSearchBtn.classList.toggle('hidden', state.searchQuery.length === 0);
+        renderTable();
+      });
+
+      els.clearSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        els.searchInput.value = '';
+        els.clearSearchBtn.classList.add('hidden');
+        renderTable();
+        els.searchInput.focus();
+      });
+
+      els.selectAllVisible.addEventListener('change', (e) => {
+        const visibleItems = getFilteredItems();
+        if (e.target.checked) {
+          visibleItems.forEach((item) => state.selectedIds.add(item.id));
+        } else {
+          visibleItems.forEach((item) => state.selectedIds.delete(item.id));
+        }
+        renderSummary();
+        renderSelectedStrip();
+        syncRowStates(visibleItems);
+      });
+
+      els.copyBtn.addEventListener('click', copySummaryToClipboard);
+      els.resetBtn.addEventListener('click', () => {
+        clearSelection();
+        showToast('선택 내역이 초기화되었습니다.');
+      });
+      els.inlineResetBtn.addEventListener('click', () => {
+        clearSelection();
+        showToast('선택 내역이 초기화되었습니다.');
+      });
+
+      // Initial render
+      renderSummary();
+      renderSelectedStrip();
+      renderTable();
+    })();
+  </script>
+</body>
+</html>
